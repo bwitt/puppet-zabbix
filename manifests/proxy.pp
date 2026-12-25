@@ -36,7 +36,7 @@
 # @param pidfile Name of pid file.
 # @param database_schema_path The path to the directory containing the .sql schema files
 # @param database_host Database host name.
-# @param database_name Database name.
+# @param database_name Database name. For sqlite, the path to the database file, whose directory is created when absolute.
 # @param database_schema Schema name. used for ibm db2.
 # @param database_user Database user. ignored for sqlite.
 # @param database_password Database password. ignored for sqlite.
@@ -477,6 +477,20 @@ class zabbix::proxy (
     zabbix_proxy      => $zabbix_proxy,
     zabbix_proxy_ip   => $zabbix_proxy_ip,
     before            => $before_database,
+  }
+
+  # zabbix_proxy does not create the directory of the sqlite database file.
+  if $database_type == 'sqlite' and $database_name =~ Stdlib::Absolutepath {
+    $sqlite_dir = dirname($database_name)
+    unless $sqlite_dir in ['/', '/tmp', '/var', '/var/lib', '/var/tmp'] or defined(File[$sqlite_dir]) {
+      file { $sqlite_dir:
+        ensure  => directory,
+        owner   => 'zabbix',
+        group   => 'zabbix',
+        require => Package["zabbix-proxy-${db}"],
+        before  => File[$proxy_configfile_path],
+      }
+    }
   }
 
   # Configuring the zabbix-proxy configuration file
