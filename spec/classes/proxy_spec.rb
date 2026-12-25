@@ -334,7 +334,7 @@ describe 'zabbix::proxy' do
             mode: '0',
             offlinebuffer: '1',
             pidfile: '/var/run/zabbix/proxy_server.pid',
-            snmptrapper: '0',
+            startsnmptrapper: '0',
             snmptrapperfile: '/tmp/zabbix_traps.tmp',
             sshkeylocation: '/home/zabbix/.ssh/',
             sslcertlocation_dir: '/usr/lib/zabbix/ssl/certs',
@@ -437,6 +437,28 @@ describe 'zabbix::proxy' do
         it { is_expected.to contain_file('/etc/zabbix/zabbix_proxy.conf').with_content %r{^TLSCipherPSK13=TLS_CHACHA20_POLY1305_SHA256:TLS_AES_128_GCM_SHA256$} }
         it { is_expected.to contain_file('/etc/zabbix/zabbix_proxy.conf').with_content %r{^TLSCipherAll=TLS_AES_256_GCM_SHA384:TLS_CHACHA20_POLY1305_SHA256:TLS_AES_128_GCM_SHA256$} }
         it { is_expected.to contain_file('/etc/zabbix/zabbix_proxy.conf').with_content %r{^TLSCipherAll13=EECDH\+aRSA\+AES128:RSA\+aRSA\+AES128:kECDHEPSK\+AES128:kPSK\+AES128$} }
+      end
+
+      context 'with zabbix_proxy.conf and startsnmptrapper' do
+        context 'with defaults' do
+          it { is_expected.to contain_file('/etc/zabbix/zabbix_proxy.conf').with_content %r{^StartSNMPTrapper=0$} }
+        end
+
+        context 'when startsnmptrapper is 1' do
+          let :params do
+            { startsnmptrapper: 1 }
+          end
+
+          it { is_expected.to contain_file('/etc/zabbix/zabbix_proxy.conf').with_content %r{^StartSNMPTrapper=1$} }
+        end
+
+        context 'when deprecated snmptrapper is 1' do
+          let :params do
+            { snmptrapper: '1' }
+          end
+
+          it { is_expected.to contain_file('/etc/zabbix/zabbix_proxy.conf').with_content %r{^StartSNMPTrapper=1$} }
+        end
       end
 
       context "with zabbix_proxy.conf and version #{zabbix_version}" do
