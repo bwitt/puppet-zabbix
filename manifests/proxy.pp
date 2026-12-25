@@ -8,6 +8,10 @@
 # @param zabbix_version This is the zabbix version.
 # @param zabbix_package_state The state of the package that needs to be installed: present or latest.
 # @param manage_database When true, it will configure the database and execute the sql scripts.
+# @param manage_database_server
+#   When true together with manage_database, install the database server and create the database and user on this host.
+#   Set to false when the database runs on another host (e.g. managed there with zabbix::database);
+#   the sql scripts are still executed against database_host. A database client must then be installed on this host.
 # @param manage_firewall When true, it will create iptables rules.
 # @param manage_repo When true, it will create repository for installing the proxy.
 # @param manage_resources When true, it will export resources so that the zabbix-server can create via the zabbix-api proxy.
@@ -155,10 +159,10 @@
 #    #class { 'postgresql::client': }
 #    class { 'mysql::client': }
 #    class { 'zabbix::proxy':
-#      zabbix_server_host => '192.168.1.1',
-#      manage_database    => false,
-#      database_host      => 'wdpuppet04.dj-wasabi.local',
-#      database_type      => 'mysql',
+#      zabbix_server_host     => '192.168.1.1',
+#      manage_database_server => false,
+#      database_host          => 'wdpuppet04.dj-wasabi.local',
+#      database_type          => 'mysql',
 #    }
 #  }
 #
@@ -190,6 +194,7 @@ class zabbix::proxy (
   $zabbix_version                                                             = $zabbix::params::zabbix_version,
   $zabbix_package_state                                                       = $zabbix::params::zabbix_package_state,
   Boolean $manage_database                                                    = $zabbix::params::manage_database,
+  Boolean $manage_database_server                                             = true,
   Boolean $manage_firewall                                                    = $zabbix::params::manage_firewall,
   Boolean $manage_repo                                                        = $zabbix::params::manage_repo,
   Boolean $manage_resources                                                   = $zabbix::params::manage_resources,
@@ -465,7 +470,7 @@ class zabbix::proxy (
   }
 
   class { 'zabbix::database':
-    manage_database   => $manage_database,
+    manage_database   => $manage_database and $manage_database_server,
     database_type     => $database_type,
     zabbix_type       => 'proxy',
     database_name     => $database_name,
